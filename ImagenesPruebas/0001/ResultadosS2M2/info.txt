@@ -1,0 +1,4 @@
+modelo=S2M2-XL refine=3 device=cpu
+tiempo_inferencia_s=55.18
+intrinsecos=/home/ismael/git/repos/Medida-Rotura-3D-Hormig-n/src/FoundationStereo/FoundationStereo-master/assets/K.txt
+conf_media=0.3845 ocluidos=0.3640

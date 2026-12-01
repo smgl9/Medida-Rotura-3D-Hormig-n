@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visor de nubes 3D</title>
+<style>
+  :root {
+    --bg: #14161a; --panel: #1c1f25; --line: #2c313a; --text: #e6e8eb; --muted: #9aa3ad;
+    --accent: #4da3ff; --warn: #f0b34a; --canvas: #262a31;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; font-weight: 600; }
+  .grupo { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  label { cursor: pointer; user-select: none; }
+  select, button, input[type=file]::file-selector-button {
+    background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+    padding: 4px 8px; font: inherit; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--accent); }
+  button.activo { background: var(--accent); border-color: var(--accent); color: #fff; }
+  input[type=range] { width: 90px; accent-color: var(--accent); }
+  input[type=checkbox] { accent-color: var(--accent); }
+  #paneles { flex: 1; display: grid; grid-template-columns: 1fr; gap: 1px; background: var(--line); min-height: 0; }
+  #paneles.doble { grid-template-columns: 1fr 1fr; }
+  .panel { position: relative; background: var(--canvas); min-height: 0; min-width: 0; overflow: hidden; }
+  .panel.oculto { display: none; }
+  .panel canvas { display: block; width: 100%; height: 100%; }
+  .barra { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px;
+    align-items: center; pointer-events: none; }
+  .barra > * { pointer-events: auto; }
+  .info { position: absolute; left: 8px; bottom: 8px; right: 8px; font-size: 12px; color: var(--muted);
+    pointer-events: none; text-shadow: 0 1px 2px #000; }
+  .medida { position: absolute; top: 44px; left: 8px; padding: 6px 10px; border-radius: 6px;
+    background: rgba(0,0,0,.65); font-variant-numeric: tabular-nums; display: none; }
+  .medida b { color: var(--warn); }
+  .cargando { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    color: var(--muted); background: rgba(0,0,0,.3); }
+  .panel.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
+  #ayuda { color: var(--muted); font-size: 12px; margin-left: auto; }
+  #aviso { padding: 8px 16px; background: #3a2a10; color: var(--warn); display: none; }
+  @media (max-width: 800px) { #paneles.doble { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./lib/three.module.min.js", "three/addons/": "./lib/" } }
+</script>
+</head>
+<body>
+<header>
+  <h1>Visor de nubes 3D</h1>
+  <div class="grupo"><label><input type="checkbox" id="comparar"> Comparar</label></div>
+  <div class="grupo"><label><input type="checkbox" id="sincronizar" checked> Sincronizar cámaras</label></div>
+  <div class="grupo">Color
+    <select id="color"><option value="rgb">RGB</option><option value="z">Profundidad</option></select>
+  </div>
+  <div class="grupo" id="grupo-rango" style="display:none" title="Rango de la escala de color alrededor de la profundidad mediana (azul = más lejos, rojo = más cerca)">
+    Rango <input type="range" id="rango" min="2" max="60" step="1" value="15"> <span id="rango-val">±15 %</span></div>
+  <div class="grupo">Punto <input type="range" id="tam" min="1" max="6" step="0.5" value="2.5"></div>
+  <div class="grupo"><button id="medir" title="Clic en dos puntos para medir (Esc cancela)">📏 Medir</button>
+    <button id="vista" title="Volver al punto de vista de la cámara (R)">⟲ Vista cámara</button></div>
+  <div class="grupo"><input type="file" id="fichero" accept=".ply" title="Abrir un .ply (también puedes arrastrarlo a un panel)"></div>
+  <span id="ayuda">Arrastrar: girar · Rueda: zoom · Clic derecho: desplazar</span>
+</header>
+<div id="aviso"></div>
+<main id="paneles">
+  <section class="panel" data-i="0"></section>
+  <section class="panel oculto" data-i="1"></section>
+</main>
+<script type="module" src="./visor.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+modelo=depth-anything/DA3NESTED-GIANT-LARGE-1.1 modo=imagenes device=cpu
+tiempo_inferencia_s=85.88
+entrada=461x1000 trabajo=238x504 escala=(0.5163, 0.5040)
+metrico=True
+intrinsecos_entrada=-
+K_estimada_res_original: fx=566.1 fy=697.4 cx=230.5 cy=500.0
+baseline_estimado_m=0.0683 traslacion_derecha_m=(0.0682, 0.0015, 0.0010)
+profundidad_mediana_m=0.4575

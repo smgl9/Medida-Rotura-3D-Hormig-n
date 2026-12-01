@@ -1,3 +1,13 @@
 # Ignorar zips, 7z y modelos grandes
 *.pt
 *.pth
+
+# Nubes de puntos derivadas (se regeneran con los scripts del repositorio)
+# - cloud*.ply de los resultados: de disp.npy / depth_meter.npy / pts3d.npy + intrínsecos
+#   (src/S2M2/run_s2m2.py, src/MapAnything/run_mapanything.py, src/DepthAnything3/run_da3.py)
+ImagenesPruebas/**/cloud.ply
+ImagenesPruebas/**/cloud_denoise.ply
+# - points3d_flat.*: de predictions.npz (src/App/run_vggt.py)
+points3d_flat.npy
+points3d_flat.csv
+# - nubes del visor web: src/VisorWeb/preparar_nubes.py (ya ignorado en src/VisorWeb/.gitignore)

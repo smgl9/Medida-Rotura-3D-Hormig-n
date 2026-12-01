@@ -1,0 +1,9 @@
+modelo=facebook/map-anything modo=imagenes device=cpu
+tiempo_inferencia_s=14.80
+entrada=461x1000 trabajo=252x518 escala=0.5466
+intrinsecos_entrada=-
+K_estimada_res_original: fx=767.4 fy=769.5 cx=230.7 cy=500.7
+baseline_estimado_m=0.1147 traslacion_derecha_m=(0.1146, 0.0042, 0.0026)
+profundidad_mediana_m=0.8070
+escala_metrica_aplicada=0.6784
+validos=0.7837
