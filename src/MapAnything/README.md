@@ -20,7 +20,17 @@ Los pesos se descargan de Hugging Face la primera vez y se guardan en `weights/`
 - `facebook/map-anything` (por defecto): licencia **CC BY-NC 4.0**, solo uso no comercial.
 - `facebook/map-anything-apache` (`--apache`): licencia Apache 2.0.
 
-Con GPU NVIDIA, instalar torch con CUDA en lugar del índice `cpu`; el script la usa automáticamente (bf16).
+### GPU (CUDA)
+
+Con GPU NVIDIA, reinstalar torch con CUDA (con el driver 595 vale `cu132`; la GTX 1650, sm_75, está soportada):
+
+```bash
+VIRTUAL_ENV=.venv uv pip install --reinstall-package torch --reinstall-package torchvision torch==2.15.0 torchvision==0.29.1 \
+    --index-url https://download.pytorch.org/whl/cu132 --extra-index-url https://pypi.org/simple
+```
+
+Los pesos fp32 ocupan ~4,6 GB, así que no caben en una GPU de 4 GB (GTX 1650): con `--device auto` se intenta en GPU y, si se queda sin memoria, se repite en CPU. Sin bf16 (GTX 16xx) usa fp16.
+El script elige solo el dispositivo (`--device auto|cuda|cpu`).
 
 ## Uso
 

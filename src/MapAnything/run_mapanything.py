@@ -90,6 +90,8 @@ def main():
     ap.add_argument("--no_forzar_baseline", action="store_true",
                     help="en calib_pose, no reescalar la salida para que el baseline coincida con el dado")
     ap.add_argument("--z_far", type=float, default=10.0, help="profundidad máxima en la nube (m)")
+    ap.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"],
+                    help="auto: GPU si hay CUDA, y si se queda sin memoria se repite en CPU")
     ap.add_argument("--threads", type=int, default=0, help="hilos de CPU (0 = automático)")
     args = ap.parse_args()
 
@@ -97,7 +99,7 @@ def main():
     if modo != "imagenes" and not args.intrinsic_file:
         ap.error(f"--modo {modo} necesita --intrinsic_file")
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = args.device if args.device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
     if args.threads:
         torch.set_num_threads(args.threads)
     os.makedirs(args.out_dir, exist_ok=True)
@@ -110,7 +112,7 @@ def main():
     print(f"[MapAnything] {nombre}: {W0}x{H0} modo={modo} en {device}")
 
     t0 = time.time()
-    modelo = MapAnything.from_pretrained(repo).to(device).eval()
+    modelo = MapAnything.from_pretrained(repo).eval()
     print(f"  modelo cargado en {time.time() - t0:.1f}s")
 
     vistas = [{"img": izq}, {"img": der}]
@@ -128,11 +130,26 @@ def main():
             v["is_metric_scale"] = torch.tensor([True])
     vistas = preprocess_inputs(vistas)
 
+    def inferir(dev):
+        modelo.to(dev)
+        # amp: bf16 si la GPU lo soporta; si no (p. ej. GTX 16xx), MapAnything usa fp16
+        with torch.inference_mode():
+            return modelo.infer(vistas, memory_efficient_inference=False,
+                                use_amp=(dev == "cuda"), amp_dtype="bf16",
+                                apply_mask=True, mask_edges=True)
+
     t0 = time.time()
-    with torch.inference_mode():
-        pred = modelo.infer(vistas, memory_efficient_inference=False,
-                            use_amp=(device == "cuda"), amp_dtype="bf16",
-                            apply_mask=True, mask_edges=True)
+    try:
+        pred = inferir(device)
+    except torch.OutOfMemoryError:
+        if args.device == "cuda":
+            raise
+        print("  sin memoria en la GPU (los pesos fp32 ocupan ~4,6 GB): se repite en CPU")
+        modelo.to("cpu")
+        torch.cuda.empty_cache()
+        device = "cpu"
+        t0 = time.time()
+        pred = inferir(device)
     t_inf = time.time() - t0
     print(f"  inferencia: {t_inf:.1f}s")
 

@@ -26,7 +26,17 @@ Los pesos se descargan de Hugging Face la primera vez y se guardan en `weights/`
 Licencias: `DA3NESTED-*`, `DA3-GIANT*` y `DA3-LARGE*` son **CC BY-NC 4.0** (solo uso no comercial);
 `DA3-BASE`, `DA3-SMALL`, `DA3METRIC-LARGE` y `DA3MONO-LARGE` son Apache 2.0. Se elige con `--modelo`.
 
-Con GPU NVIDIA, instalar torch con CUDA (y opcionalmente `xformers`); el script la usa automáticamente.
+### GPU (CUDA)
+
+Con GPU NVIDIA, reinstalar torch con CUDA (con el driver 595 vale `cu132`; la GTX 1650, sm_75, está soportada):
+
+```bash
+VIRTUAL_ENV=.venv uv pip install --reinstall-package torch --reinstall-package torchvision torch==2.15.0 torchvision==0.29.1 \
+    --index-url https://download.pytorch.org/whl/cu132 --extra-index-url https://pypi.org/simple
+```
+
+`DA3NESTED-GIANT-LARGE-1.1` (1.400 M parámetros, ~5,6 GB en fp32) no cabe en una GPU de 4 GB (GTX 1650): con `--device auto` se intenta en GPU y, si se queda sin memoria, se repite en CPU (comprobado). Para usar la GPU hay que elegir un `--modelo` más pequeño (`DA3-LARGE-1.1`, `DA3-BASE`), que no da escala métrica.
+El script elige solo el dispositivo (`--device auto|cuda|cpu`).
 
 ## Uso
 

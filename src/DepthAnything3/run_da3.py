@@ -83,6 +83,8 @@ def main():
     ap.add_argument("--process_res", type=int, default=504,
                     help="lado largo de trabajo en px (el modelo se entrenó a 504)")
     ap.add_argument("--z_far", type=float, default=10.0, help="profundidad máxima en la nube (m)")
+    ap.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"],
+                    help="auto: GPU si hay CUDA, y si se queda sin memoria se repite en CPU")
     ap.add_argument("--threads", type=int, default=0, help="hilos de CPU (0 = automático)")
     args = ap.parse_args()
 
@@ -90,7 +92,7 @@ def main():
     if modo == "calib_pose" and not args.intrinsic_file:
         ap.error("--modo calib_pose necesita --intrinsic_file")
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = args.device if args.device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
     if args.threads:
         torch.set_num_threads(args.threads)
     os.makedirs(args.out_dir, exist_ok=True)
@@ -103,7 +105,7 @@ def main():
     print(f"[DA3 {args.modelo}] {nombre}: {W0}x{H0} modo={modo} en {device}")
 
     t0 = time.time()
-    modelo = DepthAnything3.from_pretrained(repo).to(device=device).eval()
+    modelo = DepthAnything3.from_pretrained(repo).eval()
     print(f"  modelo cargado en {time.time() - t0:.1f}s")
 
     kw = {}
@@ -127,10 +129,25 @@ def main():
             return prediction
         modelo._align_to_input_extrinsics_intrinsics = alinear
 
+    def inferir(dev):
+        modelo.to(device=dev)
+        # en GPU DA3 usa autocast bf16, o fp16 si la GPU no soporta bf16 (p. ej. GTX 16xx)
+        with torch.inference_mode():
+            return modelo.inference([izq, der], process_res=args.process_res,
+                                    process_res_method="upper_bound_resize", **kw)
+
     t0 = time.time()
-    with torch.inference_mode():
-        pred = modelo.inference([izq, der], process_res=args.process_res,
-                                process_res_method="upper_bound_resize", **kw)
+    try:
+        pred = inferir(device)
+    except torch.OutOfMemoryError:
+        if args.device == "cuda":
+            raise
+        print("  sin memoria en la GPU: se repite en CPU (o usa un --modelo más pequeño)")
+        modelo.to(device="cpu")
+        torch.cuda.empty_cache()
+        device = "cpu"
+        t0 = time.time()
+        pred = inferir(device)
     t_inf = time.time() - t0
     print(f"  inferencia: {t_inf:.1f}s")
 

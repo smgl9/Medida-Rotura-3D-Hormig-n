@@ -77,10 +77,15 @@ def main():
     ap.add_argument("--z_far", type=float, default=10.0, help="profundidad máxima en la nube (m)")
     ap.add_argument("--min_conf", type=float, default=0.0,
                     help="descarta de la nube los píxeles con confianza menor que este valor")
+    ap.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"],
+                    help="auto: GPU si hay CUDA, y si se queda sin memoria se repite en CPU")
     ap.add_argument("--threads", type=int, default=0, help="hilos de CPU (0 = automático)")
     args = ap.parse_args()
 
-    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    if args.device == "auto":
+        device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    else:
+        device = torch.device("cuda:0" if args.device == "cuda" else "cpu")
     if args.threads:
         torch.set_num_threads(args.threads)
     os.makedirs(args.out_dir, exist_ok=True)
@@ -92,20 +97,33 @@ def main():
     print(f"[S2M2-{args.model_type}] {nombre}: {W}x{H} en {device}")
 
     t0 = time.time()
-    modelo = cargar_modelo(args.model_type, args.weights_dir, args.num_refine, device)
+    modelo = cargar_modelo(args.model_type, args.weights_dir, args.num_refine, torch.device("cpu"))
     print(f"  modelo cargado en {time.time() - t0:.1f}s")
 
-    a = torch.from_numpy(izq).permute(2, 0, 1)[None].float().to(device)
-    b = torch.from_numpy(der).permute(2, 0, 1)[None].float().to(device)
-    a, b = image_pad(a, 32), image_pad(b, 32)
+    a0 = image_pad(torch.from_numpy(izq).permute(2, 0, 1)[None].float(), 32)
+    b0 = image_pad(torch.from_numpy(der).permute(2, 0, 1)[None].float(), 32)
+
+    def inferir(dev):
+        modelo.to(dev)
+        a, b = a0.to(dev), b0.to(dev)
+        with torch.inference_mode():
+            if dev.type == "cuda":
+                with torch.amp.autocast(device_type="cuda", dtype=torch.float16):
+                    return modelo(a, b)
+            return modelo(a, b)
 
     t0 = time.time()
-    with torch.inference_mode():
-        if device.type == "cuda":
-            with torch.amp.autocast(device_type="cuda", dtype=torch.float16):
-                disp, occ, conf = modelo(a, b)
-        else:
-            disp, occ, conf = modelo(a, b)
+    try:
+        disp, occ, conf = inferir(device)
+    except torch.OutOfMemoryError:
+        if args.device == "cuda":
+            raise
+        print("  sin memoria en la GPU: se repite en CPU")
+        modelo.to("cpu")
+        torch.cuda.empty_cache()
+        device = torch.device("cpu")
+        t0 = time.time()
+        disp, occ, conf = inferir(device)
     t_inf = time.time() - t0
     print(f"  inferencia: {t_inf:.1f}s")
 

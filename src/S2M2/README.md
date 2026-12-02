@@ -16,7 +16,17 @@ curl -L -o weights/CH384NTR3.pth https://huggingface.co/minimok/s2m2/resolve/mai
 curl -L -o weights/CH256NTR3.pth https://huggingface.co/minimok/s2m2/resolve/main/CH256NTR3.pth   # L (opcional)
 ```
 
-Con GPU NVIDIA, instalar torch con CUDA en lugar del índice `cpu`; el script la usa automáticamente (FP16).
+### GPU (CUDA)
+
+Con GPU NVIDIA, reinstalar torch con CUDA (con el driver 595 vale `cu132`; la GTX 1650, sm_75, está soportada):
+
+```bash
+VIRTUAL_ENV=.venv uv pip install --reinstall-package torch torch==2.14.1 \
+    --index-url https://download.pytorch.org/whl/cu132 --extra-index-url https://pypi.org/simple
+```
+
+S2M2-XL en fp16 tiene un pico de ~2,7 GiB: en una GTX 1650 (4 GB) solo cabe si el escritorio ocupa poca memoria de vídeo (< ~600 MiB; cerrar navegador/VS Code). Tarda ~30 s por par (la GPU va al 100 %), frente a ~40–55 s en CPU.
+El script elige solo el dispositivo (`--device auto|cuda|cpu`).
 
 ## Uso
 
